@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PharmaTrack dashboard</title>
+<meta name="claude:search" content="A demo drug inventory and pharmacy supply chain dashboard. Receive batches by barcode, send stock to pharmacies, and watch stock levels, expiry alerts and movement history. Teal interactive inventory tracker with sample data.">
+<style>
+:root{--bg:#e9e2ff;--card:#fff;--ink:#101a33;--mute:#5a6580;--line:#e3e9f3;--teal:#1656e0;--on:#fff;--bad:#c4184c;--warn:#8a5200;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1f;--card:#131b31;--ink:#eaf0ff;--mute:#a7b3d1;--line:#26314f;--teal:#7ea6ff;--on:#0a1433;--bad:#ff85a5;--warn:#ffc46b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0f1f;--card:#131b31;--ink:#eaf0ff;--mute:#a7b3d1;--line:#26314f;--teal:#7ea6ff;--on:#0a1433;--bad:#ff85a5;--warn:#ffc46b;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:.3rem;overflow-x:auto;background:#0c1634;padding:.6rem}
+nav b{color:#fff;font-size:1.2rem;padding:.4rem .7rem}nav a{color:#c9d5f5;text-decoration:none;padding:.5rem .8rem;border-radius:10px;white-space:nowrap}nav a:hover,nav a:focus{background:#1656e0;color:#fff}
+main{max-width:76rem;margin:auto;padding:1.25rem}
+@media(min-width:60rem){nav{justify-content:center}}
+h1{margin:0;font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;letter-spacing:-.03em}h2{font-size:1.1rem;margin:0 0 .9rem}p{margin:.2rem 0}
+header{position:relative;overflow:hidden;background:linear-gradient(120deg,#2b1fb8,#7a2fd6 55%,#c41d6a);color:#fff;border-radius:28px;padding:3rem 2rem;min-height:13rem}
+header div{position:relative;z-index:1;max-width:32rem}header button{width:auto;margin:1rem 0 0;background:#fff;color:#0c1634}
+header::before,header::after{content:"";position:absolute;width:15rem;height:6rem;border-radius:99px;right:-2rem;top:2rem;transform:rotate(-35deg);background:linear-gradient(90deg,#ff6b81 50%,#fff 50%)}
+header::after{right:8rem;top:9rem;width:10rem;height:4rem;transform:rotate(25deg);background:linear-gradient(90deg,#ffd166 50%,#3ee0b5 50%)}
+@media(max-width:40rem){header::before,header::after{opacity:.25}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));gap:1.2rem;margin-top:1.2rem}
+#stats{grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))}
+.card{background:var(--card);border-top:5px solid #7a3ff2;border-radius:22px;padding:1.3rem;min-width:0;box-shadow:0 10px 30px rgba(20,40,100,.09)}
+#stats .card{color:#fff;background:linear-gradient(135deg,#3b2fd0,#7a3ff2)}#stats .card:nth-child(2){background:linear-gradient(135deg,#056b5f,#0b7f9e)}#stats .card:nth-child(3){background:linear-gradient(135deg,#b8124a,#d63a2f)}#stats .card:nth-child(4){background:linear-gradient(135deg,#8a3d00,#b35400)}
+.big{font-size:2.8rem;font-weight:800;line-height:1.1}
+.wide{grid-column:1/-1}
+#bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.8rem;max-height:26rem;overflow-y:auto}
+.tile{border:1px solid var(--line);border-radius:16px;padding:.8rem}.tile.low{border:2px solid var(--bad)}
+.tile::before{content:"";display:block;width:3rem;height:1.2rem;border-radius:99px;transform:rotate(-25deg);margin:.4rem 0 .8rem;background:linear-gradient(90deg,var(--c) 50%,#dfe6f5 50%)}
+.tile strong{font-size:1.6rem;display:block}
+.bar{height:10px;background:var(--line);border-radius:6px;margin-bottom:.7rem}.bar i{display:block;height:100%;background:var(--teal);border-radius:6px}.low>i{background:var(--bad)}
+.bad{color:var(--bad)}.warn{color:var(--warn)}#alerts,#legend{max-height:18rem;overflow-y:auto}
+#donut{width:12rem;height:12rem;border-radius:50%;margin:0 auto 1rem;-webkit-mask:radial-gradient(circle,transparent 48%,#000 49%);mask:radial-gradient(circle,transparent 48%,#000 49%)}
+.dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.4rem}
+input,select,button{font:inherit;width:100%;padding:.7rem;margin-bottom:.6rem;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{background:var(--teal);color:var(--on);border:0;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.1)}
+.scroll{overflow:auto;max-height:22rem}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.55rem;border-bottom:1px solid var(--line);white-space:nowrap}tr:hover{background:var(--line)}
+</style>
+</head>
+<body>
+<nav aria-label="Pages"><b>PharmaTrack</b><a href="#all">All</a><a href="#home">Home</a><a href="#medicines">Medicines</a><a href="#actions">Stock actions</a><a href="#orders">Orders</a><a href="#suppliers">Suppliers</a><a href="#insights">Insights</a><a href="#records">Records</a><a href="#reports">Reports</a></nav>
+<main id="top-of">
+<header><div><p id="hello" style="font-size:1.3rem;font-weight:700">Welcome!</p><h1>Every tablet, tracked from shelf to pharmacy</h1><p>Demo dashboard with sample data. Your changes stay in this browser only.</p></div><button type="button" id="theme">Switch light / dark</button></header>
+<p id="msg" role="status"></p>
+<div class="grid" id="stats"></div>
+<div class="grid">
+<section class="card wide" id="medicines"><h2>Medicine shelf</h2><div id="bars"></div></section>
+<section class="card"><h2>Needs attention</h2><div id="alerts"></div></section>
+</div>
+<div class="grid" id="insights">
+<section class="card"><h2>Stock share</h2><div id="donut" role="img" aria-label="Share of usable stock by drug"></div><div id="legend"></div></section>
+<section class="card"><h2>Units by expiry window</h2><div id="windows"></div></section>
+<section class="card"><h2>Reorder planner</h2><div id="plan"></div></section>
+<section class="card"><h2>Top pharmacies</h2><div id="top"></div></section>
+</div>
+<div class="grid" id="actions">
+<form class="card" id="recv"><h2>Receive stock</h2><select name="code" aria-label="Drug"></select><input name="batch" placeholder="Batch number" required><input name="expiry" type="date" aria-label="Expiry date" required><input name="qty" type="number" min="1" placeholder="Quantity" required><input name="party" placeholder="Distributor" required><button>Receive stock</button></form>
+<form class="card" id="send"><h2>Send to pharmacy</h2><select name="code" aria-label="Drug"></select><input name="qty" type="number" min="1" placeholder="Quantity" required><input name="party" placeholder="Pharmacy" required><button>Send stock</button></form>
+<form class="card" id="add"><h2>Add a drug</h2><input name="code" placeholder="Scan or type barcode" required><input name="name" placeholder="Drug name" required><input name="level" type="number" min="0" placeholder="Reorder level" required><button>Add drug</button></form>
+</div>
+<section class="card" id="records" style="margin-top:1.2rem"><h2>Batches and movements</h2><input id="q" placeholder="Scan barcode or search drug name" aria-label="Search"><div class="scroll"><table id="stock"></table></div><h2 style="margin-top:1rem">History</h2><div class="scroll"><table id="log"></table></div></section>
+<p><button id="reset" style="width:auto;margin-top:1rem">Reset sample data</button></p>
+<div class="grid" data-page="orders">
+<form class="card" id="order"><h2>New purchase order</h2><select name="code" aria-label="Drug"></select><input name="qty" type="number" min="1" placeholder="Quantity" required><input name="party" placeholder="Supplier" list="sups" required><datalist id="sups"></datalist><button>Place order</button></form>
+<section class="card"><h2>Order status</h2><div id="orders-list"></div></section></div>
+<div class="grid" data-page="suppliers">
+<form class="card" id="supplier"><h2>Add a supplier</h2><input name="name" placeholder="Supplier name" required><input name="city" placeholder="City" required><input name="phone" type="tel" placeholder="Phone number" required><button>Add supplier</button></form>
+<section class="card"><h2>Supplier directory</h2><div class="scroll"><table id="sup-table"></table></div></section></div>
+<section class="card" data-page="reports" style="margin-top:1.2rem"><h2>Stock report (CSV)</h2><p>Copy this and paste it into Excel or Google Sheets.</p><textarea id="csv" rows="14" readonly aria-label="Stock report" style="width:100%;background:var(--bg);color:var(--ink)"></textarea><button type="button" id="copy">Copy report</button></section>
+<footer style="text-align:center;padding:1.5rem 0 .5rem;color:var(--mute)">Copyright © 2026 Prithyadarshan. All rights reserved.</footer>
+</main>
+<script>
+const KEY='pharmatrack-v2', $=s=>document.querySelector(s);
+const day=n=>{const d=new Date(Date.now()+n*864e5);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function sample(){return{drugs:[['8901001','Paracetamol 500 mg',100],['8901002','Amoxicillin 250 mg',80],['8901003','Metformin 500 mg',90],['8901004','Cetirizine 10 mg',50]].map(([code,name,level])=>({code,name,level})),
+batches:[['8901001','PCM-A',400,320],['8901002','AMX-B',45,60],['8901003','MET-C',250,210],['8901004','CET-D',-5,30],['8901004','CET-E',180,90]].map(([code,batch,n,qty])=>({code,batch,expiry:day(n),qty})),log:[]}}
+function more(d){[['Ibuprofen 400 mg',80,240,300],['Azithromycin 500 mg',60,35,400],['Atorvastatin 10 mg',100,310,500],['Amlodipine 5 mg',90,70,200],['Losartan 50 mg',70,180,450],['Pantoprazole 40 mg',100,260,365],['Omeprazole 20 mg',60,140,75],['Montelukast 10 mg',50,110,600],['Levocetirizine 5 mg',50,30,220],['Aspirin 75 mg',120,400,540],['Telmisartan 40 mg',80,160,330],['Glimepiride 2 mg',60,95,20],['Ciprofloxacin 500 mg',50,130,280],['Vitamin D3 tablets',40,200,700]].forEach(([name,level,qty,n],i)=>{const code=String(8901005+i);d.drugs.push({code,name:name,level});d.batches.push({code,batch:'TAB-'+(i+1),expiry:day(n),qty})});return d}
+let data;try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!data||!data.drugs)data=more(sample());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const name=c=>data.drugs.find(d=>d.code===c).name;
+const usable=c=>data.batches.filter(b=>b.code===c&&b.expiry>day(0)&&b.qty>0).sort((a,b)=>a.expiry.localeCompare(b.expiry));
+const total=c=>usable(c).reduce((s,b)=>s+b.qty,0);
+const table=(el,head,rows)=>$(el).innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+(rows.map(r=>'<tr>'+r.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${head.length}">Nothing to show yet.</td></tr>`);
+function render(){
+const low=data.drugs.filter(d=>total(d.code)<=d.level), exp=data.batches.filter(b=>b.qty&&b.expiry<=day(90));
+$('#stats').innerHTML=[['Drugs',data.drugs.length],['Usable units',data.drugs.reduce((s,d)=>s+total(d.code),0)],['Low stock',low.length],['Expired or expiring',exp.length]].map(([l,v])=>`<div class="card"><div class="big">${v}</div>${l}</div>`).join('');
+$('#bars').innerHTML=data.drugs.map((d,i)=>`<div class="tile ${total(d.code)<=d.level?'low':''}" style="--c:hsl(${i*137%360} 70% 55%)">${esc(d.name)}<strong>${total(d.code)}</strong>${total(d.code)<=d.level?'<span class="bad">Low stock</span>':'units in stock'}</div>`).join('');
+$('#alerts').innerHTML=low.map(d=>`<p class="bad">Low stock: ${esc(d.name)} (${total(d.code)} left)</p>`).join('')+exp.map(b=>`<p class="${b.expiry<=day(0)?'bad':'warn'}">${b.expiry<=day(0)?'Expired':'Expiring'}: ${esc(name(b.code))}, batch ${esc(b.batch)}, ${b.expiry}</p>`).join('')||'<p>No alerts.</p>';
+document.querySelectorAll('select').forEach(s=>{const v=s.value;s.innerHTML=data.drugs.map(d=>`<option value="${esc(d.code)}">${esc(d.name)}</option>`).join('');if(v)s.value=v});
+const q=$('#q').value.trim().toLowerCase(), hit=c=>(c+' '+name(c)).toLowerCase().includes(q);
+table('#stock',['Barcode','Drug','Batch','Expiry','Qty'],data.batches.filter(b=>hit(b.code)).map(b=>[b.code,name(b.code),b.batch,b.expiry,b.qty]));
+table('#log',['Time','Drug','Batch','Action','Qty','From or to'],data.log.filter(l=>hit(l[1])).map(l=>[l[0],name(l[1]),...l.slice(2)]));
+extras();
+pages();
+}
+function extras(){
+const colors=data.drugs.map((d,i)=>`hsl(${i*137%360} 60% 48%)`);
+const units=data.drugs.map(d=>total(d.code)),sum=units.reduce((a,b)=>a+b,0);let at=0;
+const parts=units.map((u,i)=>{const from=at;at+=sum?u/sum*100:0;return`${colors[i]} ${from}% ${at}%`});
+$('#donut').style.background=sum?`conic-gradient(${parts})`:'var(--line)';
+$('#legend').innerHTML=data.drugs.map((d,i)=>`<p><span class="dot" style="background:${colors[i]}"></span>${esc(d.name)}: ${sum?Math.round(units[i]/sum*100):0}%</p>`).join('');
+const w=[['Expired',b=>b.expiry<=day(0)],['Within 90 days',b=>b.expiry>day(0)&&b.expiry<=day(90)],['91 to 365 days',b=>b.expiry>day(90)&&b.expiry<=day(365)],['Over a year',b=>b.expiry>day(365)]].map(([l,f])=>[l,data.batches.filter(f).reduce((s,b)=>s+b.qty,0)]);
+const most=Math.max(1,...w.map(x=>x[1]));
+$('#windows').innerHTML=w.map(([l,v],i)=>`<p>${l}: ${v}</p><div class="bar ${i?'':'low'}"><i style="width:${v/most*100}%"></i></div>`).join('');
+$('#plan').innerHTML=data.drugs.filter(d=>total(d.code)<=d.level).map(d=>`<p>${esc(d.name)}: order ${Math.max(1,d.level*2-total(d.code))}</p><button type="button" data-code="${esc(d.code)}" data-n="${Math.max(1,d.level*2-total(d.code))}">Fill receive form</button>`).join('')||'<p>Nothing to reorder.</p>';
+const by=new Map();data.log.filter(l=>l[3]==='Sent').forEach(l=>by.set(l[5],(by.get(l[5])||0)+l[4]));
+$('#top').innerHTML=[...by].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([p,n])=>`<p>${esc(p)}: ${n} units</p>`).join('')||'<p>Send stock to a pharmacy to see rankings.</p>';
+}
+$('#plan').onclick=e=>{const b=e.target.closest('button');if(b)fill(b.dataset.code,b.dataset.n,'')};
+$('#theme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'};
+function pages(){
+data.orders||=[];data.suppliers||=[{name:'Sample Distributors',city:'Chennai',phone:'00000 00000'}];
+$('#orders-list').innerHTML=data.orders.map((o,i)=>`<p>${esc(name(o.code))}, ${o.qty} units from ${esc(o.party)}: <b>${o.done?'Delivered':'Pending'}</b></p>`+(o.done?'':`<button type="button" data-i="${i}">Mark delivered and fill receive form</button>`)).join('')||'<p>No orders yet.</p>';
+$('#sups').innerHTML=data.suppliers.map(x=>`<option value="${esc(x.name)}">`).join('');
+table('#sup-table',['Name','City','Phone'],data.suppliers.map(x=>[x.name,x.city,x.phone]));
+const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+$('#csv').value=[['Barcode','Drug','Batch','Expiry','Qty'],...data.batches.map(b=>[b.code,name(b.code),b.batch,b.expiry,b.qty])].map(r=>r.map(cell).join(',')).join('\n');
+}
+function route(){const k=location.hash.slice(1),page=document.querySelector(`nav a[href="#${k}"]`)?k:'all';
+document.querySelectorAll('[data-page]').forEach(el=>el.style.display=page==='all'||el.dataset.page===page?'':'none');
+document.querySelectorAll('nav a').forEach(a=>a.style.background=a.hash==='#'+page?'#1656e0':'');scrollTo(0,0)}
+function fill(code,qty,party){location.hash='actions';setTimeout(()=>{const f=$('#recv').elements;f.code.value=code;f.qty.value=qty;f.party.value=party;f.batch.focus()},50)}
+$('#orders-list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=data.orders[b.dataset.i];o.done=true;save();render();fill(o.code,o.qty,o.party)};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#csv').value);$('#copy').textContent='Copied'}catch(e){$('#csv').select();$('#copy').textContent='Selected, now press copy'}};
+function handle(id,fn){$(id).onsubmit=e=>{e.preventDefault();const f=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));const err=fn(f);$('#msg').textContent=err||'Saved.';$('#msg').className=err?'bad':'';if(!err){e.target.reset();save();render()}$('#msg').scrollIntoView({block:'nearest'})}}
+const note=(code,batch,action,qty,party)=>data.log.unshift([new Date().toLocaleString(),code,batch,action,qty,party]);
+const whole=v=>Number.isInteger(+v)&&+v>0;
+handle('#recv',f=>{if(!whole(f.qty)||!f.batch||!f.party)return'Fill in every field with a whole quantity.';if(f.expiry<=day(0))return'This batch has expired. Do not accept it.';let b=data.batches.find(x=>x.code===f.code&&x.batch===f.batch);if(b&&b.expiry!==f.expiry)return'Expiry does not match this batch.';if(!b)data.batches.push(b={code:f.code,batch:f.batch,expiry:f.expiry,qty:0});b.qty+=+f.qty;note(f.code,f.batch,'Received',+f.qty,f.party)});
+handle('#send',f=>{let n=+f.qty;if(!whole(n)||!f.party)return'Enter a whole quantity and a pharmacy.';if(total(f.code)<n)return'Not enough unexpired stock.';for(const b of usable(f.code)){const t=Math.min(n,b.qty);if(!t)break;b.qty-=t;n-=t;note(f.code,b.batch,'Sent',t,f.party)}});
+handle('#add',f=>{if(!f.code||!f.name)return'Enter a barcode and a name.';if(data.drugs.some(d=>d.code===f.code))return'That barcode already exists.';data.drugs.push({code:f.code,name:f.name,level:+f.level})});
+handle('#order',f=>{if(!whole(f.qty)||!f.party)return'Enter a whole quantity and a supplier.';data.orders.unshift({code:f.code,qty:+f.qty,party:f.party})});
+handle('#supplier',f=>{if(!f.name||!f.city||!f.phone)return'Fill in every field.';data.suppliers.push({name:f.name,city:f.city,phone:f.phone})});
+$('#q').oninput=render;
+$('#reset').onclick=()=>{data=more(sample());save();$('#msg').textContent='Sample data restored.';render()};
+const h=new Date().getHours();$('#hello').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', welcome to PharmaTrack!';
+render();
+const main=$('main');[...main.children].forEach(el=>{if(el.dataset.page||el.id==='msg'||el.tagName==='FOOTER')return;
+el.dataset.page=el.tagName==='HEADER'||el.id==='stats'||el.querySelector('#alerts')&&!el.querySelector('#bars')?'home':el.querySelector('#bars')?'medicines':el.id==='insights'?'insights':el.id==='actions'?'actions':el.id==='records'?'records':el.querySelector('#reset')?'records':'home'});
+const al=$('#alerts').closest('section'),g=document.createElement('div');g.className='grid';g.dataset.page='home';g.append(al);$('#stats').after(g);
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
